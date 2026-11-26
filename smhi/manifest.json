@@ -1,0 +1,409 @@
+{
+  "id": "smhi",
+  "name": "SMHI",
+  "description": "Fetches the weather forecast for one point from SMHI (Swedish Meteorological and Hydrological Institute) every hour. Publishes temperature, wind, cloud, precipitation, snow and condition as forecast series, and keeps the latest forecast for the getForecast action.",
+  "keywords": ["snow", "forecast", "weather", "sweden", "meteorological"],
+  "config": {
+    "latitude": {
+      "type": "number",
+      "title": "Latitude",
+      "description": "Latitude of the forecast point (decimal degrees, WGS84). Example: 59.33 for Stockholm.",
+      "required": true
+    },
+    "longitude": {
+      "type": "number",
+      "title": "Longitude",
+      "description": "Longitude of the forecast point (decimal degrees, WGS84). Example: 18.07 for Stockholm.",
+      "required": true
+    }
+  },
+  "actions": {
+    "getForecast": {
+      "description": "Returns the most recently fetched SMHI forecast for the configured point, in °C, m/s, hPa, mm, km and percent. Makes no network request. Throws if no forecast has been fetched yet or if the stored forecast is older than 24 hours.",
+      "keywords": [
+        "snow",
+        "forecast",
+        "weather",
+        "smhi",
+        "get forecast",
+        "read forecast"
+      ],
+      "idempotent": true,
+      "read_only": true,
+      "timeout": "10s",
+      "params": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "fetchedAt": {
+            "type": "string",
+            "description": "ISO 8601 timestamp of when the forecast was last fetched from SMHI."
+          },
+          "referenceTime": {
+            "type": "string",
+            "description": "ISO 8601 timestamp of the SMHI model run the forecast comes from."
+          },
+          "latitude": {
+            "type": "number",
+            "description": "Latitude of the grid point SMHI answered for, which is the closest one to the configured coordinates."
+          },
+          "longitude": {
+            "type": "number",
+            "description": "Longitude of the grid point SMHI answered for, which is the closest one to the configured coordinates."
+          },
+          "current": {
+            "type": "object",
+            "description": "The first entry of `forecast` at fetch time, so a flow can read the near term without indexing the array. It can be up to an hour behind now.",
+            "properties": {
+              "time": {
+                "type": "string",
+                "description": "ISO 8601 timestamp (UTC) the forecast is valid for."
+              },
+              "intervalHours": {
+                "type": "number",
+                "description": "Length in hours of the interval ending at `time` that `precipitation`, `precipitationProbability` and `snow` cover. 1 for the near hours, up to 12 for the far end of the range."
+              },
+              "condition": {
+                "type": "string",
+                "description": "Overall weather condition, derived from the SMHI weather symbol.",
+                "enum": [
+                  "sunny",
+                  "partlycloudy",
+                  "cloudy",
+                  "fog",
+                  "rainy",
+                  "pouring",
+                  "lightning",
+                  "snowy-rainy",
+                  "snowy"
+                ]
+              },
+              "temperature": {
+                "type": "number",
+                "description": "Air temperature at 2 m, in degrees Celsius."
+              },
+              "humidity": {
+                "type": "number",
+                "description": "Relative humidity, in percent (0-100)."
+              },
+              "pressure": {
+                "type": "number",
+                "description": "Air pressure at mean sea level, in hPa."
+              },
+              "windSpeed": {
+                "type": "number",
+                "description": "Mean wind speed at 10 m, in m/s."
+              },
+              "windGustSpeed": {
+                "type": "number",
+                "description": "Wind gust speed at 10 m, in m/s."
+              },
+              "windBearing": {
+                "type": "number",
+                "description": "Direction the wind blows from, in degrees clockwise from north (0-360)."
+              },
+              "cloudCoverage": {
+                "type": "number",
+                "description": "Total cloud cover, in percent (0-100)."
+              },
+              "visibility": {
+                "type": "number",
+                "description": "Horizontal visibility, in km."
+              },
+              "precipitation": {
+                "type": "number",
+                "description": "Mean total precipitation over the interval, in mm (SMHI's ensemble mean)."
+              },
+              "precipitationProbability": {
+                "type": "number",
+                "description": "Probability that any precipitation falls during the interval, in percent (0-100)."
+              },
+              "precipitationType": {
+                "type": "string",
+                "description": "Predominant precipitation type at the surface during the interval, from SMHI's ECMWF ptype categories.",
+                "enum": [
+                  "none",
+                  "rain",
+                  "thunderstorm",
+                  "freezing-rain",
+                  "mixed-ice",
+                  "snow",
+                  "wet-snow",
+                  "snow-and-rain",
+                  "ice-pellets",
+                  "graupel",
+                  "hail",
+                  "drizzle",
+                  "freezing-drizzle"
+                ]
+              },
+              "snow": {
+                "type": "number",
+                "description": "The frozen share of `precipitation` over the interval, in mm of water equivalent, rounded to 0.1 mm. 0 when nothing frozen is expected."
+              }
+            },
+            "required": [
+              "time",
+              "intervalHours",
+              "condition",
+              "temperature",
+              "humidity",
+              "pressure",
+              "windSpeed",
+              "windGustSpeed",
+              "windBearing",
+              "cloudCoverage",
+              "visibility",
+              "precipitation",
+              "precipitationProbability",
+              "precipitationType",
+              "snow"
+            ],
+            "additionalProperties": false
+          },
+          "forecast": {
+            "type": "array",
+            "description": "Forecast entries in chronological order, starting at the hour nearest now. Hourly for roughly the first day, then coarser, out to about ten days.",
+            "items": {
+              "type": "object",
+              "description": "Forecast conditions for one interval.",
+              "properties": {
+                "time": {
+                  "type": "string",
+                  "description": "ISO 8601 timestamp (UTC) the forecast is valid for."
+                },
+                "intervalHours": {
+                  "type": "number",
+                  "description": "Length in hours of the interval ending at `time` that `precipitation`, `precipitationProbability` and `snow` cover. 1 for the near hours, up to 12 for the far end of the range."
+                },
+                "condition": {
+                  "type": "string",
+                  "description": "Overall weather condition, derived from the SMHI weather symbol.",
+                  "enum": [
+                    "sunny",
+                    "partlycloudy",
+                    "cloudy",
+                    "fog",
+                    "rainy",
+                    "pouring",
+                    "lightning",
+                    "snowy-rainy",
+                    "snowy"
+                  ]
+                },
+                "temperature": {
+                  "type": "number",
+                  "description": "Air temperature at 2 m, in degrees Celsius."
+                },
+                "humidity": {
+                  "type": "number",
+                  "description": "Relative humidity, in percent (0-100)."
+                },
+                "pressure": {
+                  "type": "number",
+                  "description": "Air pressure at mean sea level, in hPa."
+                },
+                "windSpeed": {
+                  "type": "number",
+                  "description": "Mean wind speed at 10 m, in m/s."
+                },
+                "windGustSpeed": {
+                  "type": "number",
+                  "description": "Wind gust speed at 10 m, in m/s."
+                },
+                "windBearing": {
+                  "type": "number",
+                  "description": "Direction the wind blows from, in degrees clockwise from north (0-360)."
+                },
+                "cloudCoverage": {
+                  "type": "number",
+                  "description": "Total cloud cover, in percent (0-100)."
+                },
+                "visibility": {
+                  "type": "number",
+                  "description": "Horizontal visibility, in km."
+                },
+                "precipitation": {
+                  "type": "number",
+                  "description": "Mean total precipitation over the interval, in mm (SMHI's ensemble mean)."
+                },
+                "precipitationProbability": {
+                  "type": "number",
+                  "description": "Probability that any precipitation falls during the interval, in percent (0-100)."
+                },
+                "precipitationType": {
+                  "type": "string",
+                  "description": "Predominant precipitation type at the surface during the interval, from SMHI's ECMWF ptype categories.",
+                  "enum": [
+                    "none",
+                    "rain",
+                    "thunderstorm",
+                    "freezing-rain",
+                    "mixed-ice",
+                    "snow",
+                    "wet-snow",
+                    "snow-and-rain",
+                    "ice-pellets",
+                    "graupel",
+                    "hail",
+                    "drizzle",
+                    "freezing-drizzle"
+                  ]
+                },
+                "snow": {
+                  "type": "number",
+                  "description": "The frozen share of `precipitation` over the interval, in mm of water equivalent, rounded to 0.1 mm. 0 when nothing frozen is expected."
+                }
+              },
+              "required": [
+                "time",
+                "intervalHours",
+                "condition",
+                "temperature",
+                "humidity",
+                "pressure",
+                "windSpeed",
+                "windGustSpeed",
+                "windBearing",
+                "cloudCoverage",
+                "visibility",
+                "precipitation",
+                "precipitationProbability",
+                "precipitationType",
+                "snow"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "fetchedAt",
+          "referenceTime",
+          "latitude",
+          "longitude",
+          "current",
+          "forecast"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "schedules": {
+    "fetchForecast": {
+      "description": "Runs every hour. Fetches the SMHI forecast for the configured point, stores it for getForecast, publishes every series and sets the install's status.",
+      "schedule": {
+        "every": "1h",
+        "catchup": {
+          "policy": "coalesce",
+          "window": "1h"
+        }
+      },
+      "timeout": "30s"
+    }
+  },
+  "series": {
+    "temperature": {
+      "type": "number",
+      "unit": "°C",
+      "forecast": true,
+      "name": "Temperature",
+      "description": "Forecast air temperature at 2 m. Each value holds from its forecast time until the next one.",
+      "keywords": ["temperature", "forecast", "weather"]
+    },
+    "wind-speed": {
+      "type": "number",
+      "unit": "m/s",
+      "min": 0,
+      "forecast": true,
+      "name": "Wind speed",
+      "description": "Forecast mean wind speed at 10 m. Each value holds from its forecast time until the next one.",
+      "keywords": ["wind", "forecast", "weather"]
+    },
+    "wind-gust": {
+      "type": "number",
+      "unit": "m/s",
+      "min": 0,
+      "forecast": true,
+      "name": "Wind gust",
+      "description": "Forecast wind gust speed at 10 m. Each value holds from its forecast time until the next one.",
+      "keywords": ["wind", "gust", "forecast", "weather"]
+    },
+    "cloud-coverage": {
+      "type": "number",
+      "unit": "%",
+      "min": 0,
+      "max": 100,
+      "forecast": true,
+      "name": "Cloud coverage",
+      "description": "Forecast total cloud cover, converted from octas. Each value holds from its forecast time until the next one.",
+      "keywords": ["cloud", "forecast", "weather"]
+    },
+    "precipitation-probability": {
+      "type": "number",
+      "unit": "%",
+      "min": 0,
+      "max": 100,
+      "forecast": true,
+      "name": "Precipitation probability",
+      "description": "Probability that any precipitation falls during each interval. The intervals are SMHI's precipitation intervals: 1 hour near the start of the range, up to 12 hours at the far end.",
+      "keywords": [
+        "rain",
+        "precipitation",
+        "probability",
+        "forecast",
+        "weather"
+      ]
+    },
+    "precipitation": {
+      "type": "number",
+      "unit": "mm",
+      "min": 0,
+      "accumulates": true,
+      "forecast": true,
+      "name": "Precipitation",
+      "description": "Mean total precipitation over each interval (SMHI's ensemble mean). The intervals are 1 hour near the start of the range, up to 12 hours at the far end.",
+      "keywords": ["rain", "precipitation", "forecast", "weather"]
+    },
+    "snow": {
+      "type": "number",
+      "unit": "mm",
+      "min": 0,
+      "accumulates": true,
+      "forecast": true,
+      "name": "Snow",
+      "description": "The frozen share of precipitation over each interval, in mm of water equivalent rather than snow depth.",
+      "keywords": ["snow", "snowfall", "forecast", "weather"]
+    },
+    "condition": {
+      "type": "enum",
+      "values": [
+        "sunny",
+        "partlycloudy",
+        "cloudy",
+        "fog",
+        "rainy",
+        "pouring",
+        "lightning",
+        "snowy-rainy",
+        "snowy"
+      ],
+      "forecast": true,
+      "name": "Condition",
+      "description": "Overall weather condition, derived from the SMHI weather symbol. Each value holds from its forecast time until the next one.",
+      "keywords": ["condition", "weather", "forecast", "symbol"]
+    }
+  },
+  "findings": {
+    "fetchFailed": {
+      "title": "Forecast fetch failed",
+      "description": "The hourly fetch could not reach SMHI, got an error status, or got a forecast this integration cannot read. Flows keep getting the last good forecast until it is 24 hours old, and the series keep the last good model run. Check the configured coordinates and the network.",
+      "keywords": ["fetch", "api", "error", "unavailable"],
+      "severity": "warn",
+      "ttl": "3h"
+    }
+  }
+}

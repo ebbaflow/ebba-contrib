@@ -1,0 +1,38 @@
+{
+  "name": "twilio-sms",
+  "version": "1.0.0",
+  "description": "Sends and receives SMS through Twilio. A flow sends a text with sendSms, each incoming text emits an smsReceived event, and the sms channel lets a person get notifications and answer questions by text.",
+  "keywords": [
+    "sms",
+    "text message",
+    "phone",
+    "notify",
+    "alert",
+    "twilio",
+    "messaging"
+  ],
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "verify-types": "ebba integration verify-types",
+    "test": "npm run verify-types && npm run typecheck && npm run lint && vitest run",
+    "types": "ebba integration gen-types",
+    "check": "ebba integration check",
+    "deploy": "ebba integration deploy",
+    "watch": "ebba integration deploy --watch",
+    "pull": "ebba integration pull"
+  },
+  "dependencies": {
+    "twilio": "^5"
+  },
+  "devDependencies": {
+    "@ebbaflow/cli": "^0.21.0",
+    "@ebbaflow/testkit": "^0.21.0",
+    "eslint": "^9.34.0",
+    "typescript": "^5.9.0",
+    "vitest": "^3.2.0"
+  }
+}

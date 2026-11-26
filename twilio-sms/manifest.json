@@ -1,0 +1,153 @@
+{
+  "id": "twilio-sms",
+  "name": "Twilio SMS",
+  "description": "Sends and receives SMS through Twilio. A flow sends a text with sendSms, each incoming text emits an smsReceived event, and the sms channel lets a person get notifications and answer questions by text.",
+  "keywords": [
+    "sms",
+    "text message",
+    "phone",
+    "notify",
+    "alert",
+    "twilio",
+    "messaging"
+  ],
+  "config": {
+    "accountSid": {
+      "type": "string",
+      "title": "Account SID",
+      "description": "The Account SID of the Twilio account, starting with AC. It is on the Twilio Console dashboard.",
+      "docsUrl": "https://console.twilio.com/",
+      "required": true,
+      "credential": true
+    },
+    "authToken": {
+      "type": "string",
+      "title": "Auth Token",
+      "description": "The Auth Token of the Twilio account, on the Twilio Console dashboard. It authenticates every request to Twilio's API and checks the signature on every request Twilio posts to this install's webhooks.",
+      "docsUrl": "https://console.twilio.com/",
+      "required": true,
+      "credential": true
+    },
+    "fromNumber": {
+      "type": "string",
+      "title": "From number",
+      "description": "The SMS-capable Twilio number texts are sent from and arrive at, in E.164 format, for example +15005550006. Buy or port a number in the Twilio Console.",
+      "docsUrl": "https://console.twilio.com/us1/develop/phone-numbers/manage/incoming",
+      "required": true
+    }
+  },
+  "actions": {
+    "sendSms": {
+      "description": "Sends one SMS from the install's Twilio number to one recipient. Returns once Twilio accepts the message, with its first status; it does not wait for delivery.",
+      "keywords": ["sms", "text message", "send", "notify", "alert", "phone"],
+      "timeout": "30s",
+      "params": {
+        "type": "object",
+        "properties": {
+          "to": {
+            "type": "string",
+            "description": "The recipient's phone number, in E.164 format, for example +15005550001.",
+            "minLength": 7,
+            "maxLength": 16
+          },
+          "body": {
+            "type": "string",
+            "description": "The message text, up to 1600 characters. Twilio splits a text longer than one segment (160 GSM-7 characters, or 70 when it uses a character outside GSM-7, such as an emoji) and bills each segment.",
+            "minLength": 1,
+            "maxLength": 1600
+          }
+        },
+        "required": ["to", "body"],
+        "additionalProperties": false
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "sid": {
+            "type": "string",
+            "description": "Twilio's Message SID for the sent message, starting with SM."
+          },
+          "status": {
+            "type": "string",
+            "description": "The message's status when Twilio accepted it, usually queued or sending. It is the first status, not proof of delivery."
+          }
+        },
+        "required": ["sid", "status"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "events": {
+    "smsReceived": {
+      "description": "Emitted when a text arrives at the install's Twilio number and was not an answer to a question on the sms channel. One event per text, with the sender, the receiving number, the text, its Message SID and its attachment count.",
+      "keywords": [
+        "sms",
+        "text message",
+        "incoming",
+        "received",
+        "inbound",
+        "reply",
+        "someone texted"
+      ],
+      "payload": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "description": "The phone number that sent the text, in E.164 format."
+          },
+          "to": {
+            "type": "string",
+            "description": "The Twilio number that received the text, in E.164 format. It is the install's fromNumber."
+          },
+          "body": {
+            "type": "string",
+            "description": "The text. An empty string when the message carries only media."
+          },
+          "messageSid": {
+            "type": "string",
+            "description": "Twilio's Message SID for the incoming text, starting with SM."
+          },
+          "numMedia": {
+            "type": "number",
+            "description": "The number of media attachments, 0 for a plain SMS. The files stay with Twilio."
+          }
+        },
+        "required": ["from", "to", "body", "messageSid", "numMedia"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "webhooks": {
+    "inboundSms": {
+      "name": "Inbound SMS",
+      "description": "Receives each text Twilio POSTs for the number and checks the request signature. Hands the text to Ebba first, as a possible answer to a question on the sms channel, and emits smsReceived only when it answered nothing. Answers Twilio with TwiML: a <Message> when Ebba has something to say back to the sender, otherwise an empty <Response/>.",
+      "timeout": "10s",
+      "methods": ["POST"]
+    },
+    "messageStatus": {
+      "name": "Message status",
+      "description": "Receives the delivery status Twilio reports for each text the sms channel sends. Checks Twilio's signature, then tells Ebba the text was delivered or failed. Each text gives Twilio this webhook's URL, so there is nothing to paste into the Twilio Console.",
+      "timeout": "10s",
+      "methods": ["POST"]
+    }
+  },
+  "channels": {
+    "sms": {
+      "name": "SMS",
+      "description": "Texts the person's mobile number. They answer a question by replying, or on the page the text links to.",
+      "kind": "sms",
+      "address": "phone",
+      "answers": ["text", "link"]
+    }
+  },
+  "findings": {
+    "badCredentials": {
+      "title": "Twilio rejected the credentials",
+      "description": "Twilio rejects the Account SID or Auth Token on this install, or the account is suspended, so no text can be sent. Check the Auth Token in the Twilio Console and update this install.",
+      "keywords": ["auth", "credentials", "token", "account sid"],
+      "severity": "error",
+      "ttl": "30m"
+    }
+  }
+}

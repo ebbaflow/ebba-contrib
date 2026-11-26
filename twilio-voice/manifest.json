@@ -1,0 +1,463 @@
+{
+  "id": "twilio-voice",
+  "name": "Twilio Voice",
+  "description": "Places phone calls that read a text aloud with text-to-speech, optionally asking the person to press a key to acknowledge it. Emits an event as each call is answered, acknowledged, completed or goes unanswered.",
+  "keywords": [
+    "voice call",
+    "phone call",
+    "call",
+    "text to speech",
+    "speak aloud",
+    "notify",
+    "alert",
+    "announcement",
+    "automated call",
+    "acknowledge",
+    "twilio"
+  ],
+  "config": {
+    "accountSid": {
+      "type": "string",
+      "title": "Account SID",
+      "description": "The Account SID of the Twilio account, starting with AC. It is on the Twilio Console dashboard.",
+      "docsUrl": "https://console.twilio.com/",
+      "required": true,
+      "credential": true
+    },
+    "authToken": {
+      "type": "string",
+      "title": "Auth Token",
+      "description": "The Auth Token of the Twilio account, on the Twilio Console dashboard. It authenticates every request to Twilio's API and checks the signature on every request Twilio posts to this install's webhooks.",
+      "docsUrl": "https://console.twilio.com/",
+      "required": true,
+      "credential": true
+    },
+    "fromNumber": {
+      "type": "string",
+      "title": "From number",
+      "description": "The Twilio number the calls are placed from, in E.164 format, for example +15005550006. It must be a voice-capable number on the account; an SMS-only number cannot place calls.",
+      "docsUrl": "https://console.twilio.com/us1/develop/phone-numbers/manage/incoming",
+      "required": true
+    },
+    "language": {
+      "type": "string",
+      "title": "Default language",
+      "description": "The language calls are spoken in unless a call overrides it, as a locale code, for example en-US or sv-SE. Match it to the voice and to the language of the text.",
+      "docsUrl": "https://www.twilio.com/docs/voice/twiml/say/text-speech#available-voices-and-languages",
+      "default": "en-US"
+    },
+    "voice": {
+      "type": "string",
+      "title": "Default voice",
+      "description": "The text-to-speech voice calls are spoken in unless a call overrides it, for example Polly.Joanna-Neural (US English) or Polly.Elin-Neural (Swedish).",
+      "docsUrl": "https://www.twilio.com/docs/voice/twiml/say/text-speech#available-voices-and-languages",
+      "default": "Polly.Joanna-Neural"
+    },
+    "ringTimeout": {
+      "type": "number",
+      "title": "Ring timeout",
+      "description": "How many seconds a call placed through the call channel rings before it counts as unanswered and Ebba moves on to the person's next contact, a whole number from 5 to 600. A mobile network may divert to voicemail sooner. callAndSay takes its own ringTimeoutSeconds.",
+      "default": 30
+    },
+    "repeat": {
+      "type": "number",
+      "title": "Repeat",
+      "description": "How many times a call placed through the call channel speaks the message, a whole number from 1 to 5, so a person who answers mid-sentence still hears it all. callAndSay takes its own repeat.",
+      "default": 2
+    }
+  },
+  "actions": {
+    "callAndSay": {
+      "description": "Calls a phone number and, when it is answered, reads a text aloud with text-to-speech, optionally asking the person to press a key to acknowledge it. Returns as soon as Twilio accepts the call. What happens next arrives as the callAnswered, callAcknowledged, callCompleted and callUnanswered events.",
+      "keywords": [
+        "call",
+        "phone call",
+        "voice call",
+        "say",
+        "speak",
+        "text to speech",
+        "announce",
+        "dial",
+        "notify",
+        "wake someone",
+        "acknowledge"
+      ],
+      "timeout": "30s",
+      "params": {
+        "type": "object",
+        "properties": {
+          "to": {
+            "type": "string",
+            "description": "The number to call, in E.164 format, for example +15005550006.",
+            "minLength": 8,
+            "maxLength": 16
+          },
+          "text": {
+            "type": "string",
+            "description": "The text to speak once the call is answered.",
+            "minLength": 1,
+            "maxLength": 1500
+          },
+          "repeat": {
+            "type": "integer",
+            "description": "How many times the text is spoken, with a short pause between. Defaults to 2, so a person who answers mid-sentence still hears it all.",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "acknowledgePrompt": {
+            "type": "string",
+            "description": "Asks the person to acknowledge the message: this prompt is spoken after each repetition of the text, for example 'Press any key to confirm.' A key press during the text or the prompt ends the call and emits callAcknowledged. Needs call events, so Ebba must have a public URL.",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "detectVoicemail": {
+            "type": "boolean",
+            "description": "Turns on Twilio's answering machine detection. On a voicemail, the text starts after the greeting's beep so the whole message is recorded, and callCompleted reports who answered. It adds a few seconds of silence before a person hears the text and costs extra per call. Defaults to false."
+          },
+          "ringTimeoutSeconds": {
+            "type": "integer",
+            "description": "How many seconds the phone rings before the call gives up as no-answer. Defaults to Twilio's 60 seconds. A mobile network may divert to voicemail sooner.",
+            "minimum": 5,
+            "maximum": 600
+          },
+          "reference": {
+            "type": "string",
+            "description": "A label of your choosing, for example freezer-alarm, echoed in every event about this call so a flow can tell its calls apart.",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "voice": {
+            "type": "string",
+            "description": "Overrides this install's default voice for this call, for example Polly.Elin-Neural for a Swedish message.",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "language": {
+            "type": "string",
+            "description": "Overrides this install's default language for this call, for example sv-SE.",
+            "minLength": 2,
+            "maxLength": 16
+          }
+        },
+        "required": ["to", "text"],
+        "additionalProperties": false
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "sid": {
+            "type": "string",
+            "description": "Twilio's identifier for the call, CA followed by 32 hex characters. Every event about this call carries it, and getCallStatus accepts it."
+          },
+          "status": {
+            "type": "string",
+            "description": "The call's status when Twilio accepted it, usually queued."
+          },
+          "eventsEnabled": {
+            "type": "boolean",
+            "description": "Whether Twilio was asked to report this call's progress, which is whether its events will follow. False when the callEvents webhook has no URL, for example because Ebba has no public URL."
+          }
+        },
+        "required": ["sid", "status", "eventsEnabled"],
+        "additionalProperties": false
+      }
+    },
+    "getCallStatus": {
+      "description": "Looks a call up by its SID: whether it is still ringing, was answered and how long it lasted, or failed.",
+      "keywords": [
+        "call status",
+        "did they answer",
+        "call progress",
+        "check call",
+        "call result"
+      ],
+      "idempotent": true,
+      "read_only": true,
+      "timeout": "30s",
+      "params": {
+        "type": "object",
+        "properties": {
+          "callSid": {
+            "type": "string",
+            "description": "The call SID callAndSay returned, CA followed by 32 hex characters.",
+            "minLength": 34,
+            "maxLength": 34
+          }
+        },
+        "required": ["callSid"],
+        "additionalProperties": false
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "sid": {
+            "type": "string",
+            "description": "The call SID."
+          },
+          "status": {
+            "type": "string",
+            "description": "Twilio's current status for the call.",
+            "enum": [
+              "queued",
+              "initiated",
+              "ringing",
+              "in-progress",
+              "completed",
+              "busy",
+              "failed",
+              "no-answer",
+              "canceled"
+            ]
+          },
+          "durationSeconds": {
+            "type": "number",
+            "description": "How many seconds the call lasted after it was answered. 0 while it is still ringing or in progress."
+          },
+          "answeredBy": {
+            "type": "string",
+            "description": "Who answered, when the call used detectVoicemail: human, machine, fax or unknown. notChecked when it did not, or while detection has not finished.",
+            "enum": ["human", "machine", "fax", "unknown", "notChecked"]
+          },
+          "to": {
+            "type": "string",
+            "description": "The number that was called, in E.164 format."
+          },
+          "from": {
+            "type": "string",
+            "description": "The Twilio number the call was placed from."
+          }
+        },
+        "required": [
+          "sid",
+          "status",
+          "durationSeconds",
+          "answeredBy",
+          "to",
+          "from"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "events": {
+    "callAnswered": {
+      "description": "Emitted when a call this install placed is picked up and the text is about to be spoken. A voicemail picks up too, so use acknowledgePrompt to know that a person heard it.",
+      "keywords": [
+        "answered",
+        "picked up",
+        "call answered",
+        "someone answered"
+      ],
+      "payload": {
+        "type": "object",
+        "properties": {
+          "callSid": {
+            "type": "string",
+            "description": "The call's SID, as callAndSay returned it."
+          },
+          "to": {
+            "type": "string",
+            "description": "The number that was called, in E.164 format."
+          },
+          "from": {
+            "type": "string",
+            "description": "The Twilio number the call was placed from."
+          },
+          "reference": {
+            "type": "string",
+            "description": "The reference passed to callAndSay, or an empty string when none was. A call placed through the call channel carries its Ebba attempt id."
+          }
+        },
+        "required": ["callSid", "to", "from", "reference"],
+        "additionalProperties": false
+      }
+    },
+    "callAcknowledged": {
+      "description": "Emitted when the person presses a key in answer to the acknowledgePrompt, or presses an answer's key on a call channel question. It shows that a person heard the message. The call hangs up straight after.",
+      "keywords": [
+        "acknowledged",
+        "confirmed",
+        "pressed a key",
+        "call confirmed"
+      ],
+      "payload": {
+        "type": "object",
+        "properties": {
+          "callSid": {
+            "type": "string",
+            "description": "The call's SID, as callAndSay returned it."
+          },
+          "to": {
+            "type": "string",
+            "description": "The number that was called, in E.164 format."
+          },
+          "from": {
+            "type": "string",
+            "description": "The Twilio number the call was placed from."
+          },
+          "reference": {
+            "type": "string",
+            "description": "The reference passed to callAndSay, or an empty string when none was. A call placed through the call channel carries its Ebba attempt id."
+          },
+          "digit": {
+            "type": "string",
+            "description": "The key that was pressed: 0–9, * or #."
+          }
+        },
+        "required": ["callSid", "to", "from", "reference", "digit"],
+        "additionalProperties": false
+      }
+    },
+    "callCompleted": {
+      "description": "Emitted when a call that was answered ends. Every call placed with call events ends in exactly one of callCompleted or callUnanswered. This one says how long the call lasted, who answered and whether the message was acknowledged.",
+      "keywords": ["call ended", "call completed", "hung up", "call finished"],
+      "payload": {
+        "type": "object",
+        "properties": {
+          "callSid": {
+            "type": "string",
+            "description": "The call's SID, as callAndSay returned it."
+          },
+          "to": {
+            "type": "string",
+            "description": "The number that was called, in E.164 format."
+          },
+          "from": {
+            "type": "string",
+            "description": "The Twilio number the call was placed from."
+          },
+          "reference": {
+            "type": "string",
+            "description": "The reference passed to callAndSay, or an empty string when none was. A call placed through the call channel carries its Ebba attempt id."
+          },
+          "durationSeconds": {
+            "type": "number",
+            "description": "How many seconds the call lasted after it was answered."
+          },
+          "answeredBy": {
+            "type": "string",
+            "description": "Who answered, when the call used detectVoicemail: human, machine (a voicemail or answering machine), fax or unknown. notChecked when it did not use detection.",
+            "enum": ["human", "machine", "fax", "unknown", "notChecked"]
+          },
+          "acknowledgementRequested": {
+            "type": "boolean",
+            "description": "Whether the call asked for an acknowledgment: callAndSay was given an acknowledgePrompt, or the call was a call channel question."
+          },
+          "acknowledged": {
+            "type": "boolean",
+            "description": "Whether the person pressed a key to acknowledge. Branch on acknowledgementRequested && !acknowledged to escalate a message nobody confirmed."
+          }
+        },
+        "required": [
+          "callSid",
+          "to",
+          "from",
+          "reference",
+          "durationSeconds",
+          "answeredBy",
+          "acknowledgementRequested",
+          "acknowledged"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "callUnanswered": {
+      "description": "Emitted when a call this install placed ends without being picked up: it rang out, the line was busy, or it could not be connected. Nobody heard the message.",
+      "keywords": [
+        "unanswered",
+        "no answer",
+        "missed call",
+        "busy",
+        "call failed",
+        "did not answer"
+      ],
+      "payload": {
+        "type": "object",
+        "properties": {
+          "callSid": {
+            "type": "string",
+            "description": "The call's SID, as callAndSay returned it."
+          },
+          "to": {
+            "type": "string",
+            "description": "The number that was called, in E.164 format."
+          },
+          "from": {
+            "type": "string",
+            "description": "The Twilio number the call was placed from."
+          },
+          "reference": {
+            "type": "string",
+            "description": "The reference passed to callAndSay, or an empty string when none was. A call placed through the call channel carries its Ebba attempt id."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why: no-answer (it rang out), busy (the line was busy or the call was declined), failed (the call could not be connected, for example to an unreachable number) or canceled (the call was canceled before it was answered).",
+            "enum": ["no-answer", "busy", "failed", "canceled"]
+          }
+        },
+        "required": ["callSid", "to", "from", "reference", "reason"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "webhooks": {
+    "callEvents": {
+      "name": "Call events",
+      "description": "Receives Twilio's reports of each call's progress and key presses. Checks Twilio's signature, then emits callAnswered, callAcknowledged, callCompleted or callUnanswered. Each call hands Twilio this webhook's URL, so there is nothing to copy.",
+      "timeout": "10s",
+      "methods": ["POST"]
+    }
+  },
+  "channels": {
+    "call": {
+      "name": "Phone call",
+      "description": "Calls the number and reads the message aloud. The person answers on the keypad.",
+      "kind": "call",
+      "address": "phone",
+      "answers": ["keypad"]
+    }
+  },
+  "findings": {
+    "badCredentials": {
+      "title": "Twilio rejected the credentials",
+      "description": "Twilio rejects the Account SID or Auth Token on this install, or the account is suspended, so no call can be placed. Check the Auth Token in the Twilio Console and update this install.",
+      "keywords": ["auth", "credentials", "token", "account sid"],
+      "severity": "error"
+    },
+    "fromNumberNotVoiceCapable": {
+      "title": "From number cannot place voice calls",
+      "description": "The from number is not a voice-capable number on this Twilio account, so Twilio rejects every call from it. Set fromNumber to one of the account's voice-capable numbers.",
+      "keywords": [
+        "from number",
+        "caller id",
+        "voice capable",
+        "configuration"
+      ],
+      "severity": "error"
+    },
+    "destinationNotPermitted": {
+      "title": "Twilio will not call this number",
+      "description": "The Twilio account may not call a number a flow asked for: the number's country is off in Voice Geographic Permissions, or a trial account is calling an unverified number. Calls to that number fail. There is one finding per number, cleared by the next accepted call to it.",
+      "keywords": [
+        "geo permissions",
+        "trial account",
+        "verified number",
+        "destination"
+      ],
+      "severity": "error"
+    },
+    "callEventsUnavailable": {
+      "title": "Call events have no URL",
+      "description": "The callEvents webhook has no URL, because Ebba has no public URL (Settings → Public URL) or no webhook is bound. Calls go out without call events, callAndSay refuses acknowledgePrompt, and the call channel cannot deliver. Set Ebba's public URL.",
+      "keywords": ["callback", "webhook", "call events", "public url"],
+      "severity": "warn"
+    }
+  },
+  "hooks": {
+    "activated": {
+      "description": "Runs on every activation and config change. Checks that the credentials work, that the from number is a voice-capable number on the account and that call events have a URL, then reports what this install calls with, so a misconfiguration shows up at install time instead of as a call that never rings.",
+      "timeout": "20s"
+    }
+  }
+}

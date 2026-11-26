@@ -1,0 +1,11 @@
+{
+  "overrides": [
+    {
+      "files": "src/data/*.json",
+      "options": {
+        "printWidth": 300,
+        "objectWrap": "collapse"
+      }
+    }
+  ]
+}

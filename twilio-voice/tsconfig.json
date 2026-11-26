@@ -1,0 +1,4 @@
+{
+  "extends": "@ebbaflow/cli/tsconfig.base.json",
+  "include": ["src/**/*.ts", "types/**/*.d.ts", "test/**/*.ts"]
+}

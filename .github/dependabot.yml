@@ -1,0 +1,20 @@
+# Weekly upgrades for each integration's npm lockfile and for the workflow's
+# actions (pinned by commit), grouped so a week is one pull request per
+# ecosystem. A release must be 14 days old before it is proposed; security
+# updates are not held back.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directories:
+      [/almanac, /elpris, /pushover, /smhi, /twilio-sms, /twilio-voice]
+    schedule: { interval: weekly }
+    cooldown: { default-days: 14 }
+    groups:
+      npm: { patterns: ["*"] }
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    cooldown: { default-days: 14 }
+    groups:
+      actions: { patterns: ["*"] }

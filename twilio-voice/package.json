@@ -1,0 +1,43 @@
+{
+  "name": "twilio-voice",
+  "version": "1.0.0",
+  "description": "Places phone calls that read a text aloud with text-to-speech, optionally asking the person to press a key to acknowledge it. Emits an event as each call is answered, acknowledged, completed or goes unanswered.",
+  "keywords": [
+    "voice call",
+    "phone call",
+    "call",
+    "text to speech",
+    "speak aloud",
+    "notify",
+    "alert",
+    "announcement",
+    "automated call",
+    "acknowledge",
+    "twilio"
+  ],
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "verify-types": "ebba integration verify-types",
+    "test": "npm run verify-types && npm run typecheck && npm run lint && vitest run",
+    "types": "ebba integration gen-types",
+    "check": "ebba integration check",
+    "deploy": "ebba integration deploy",
+    "watch": "ebba integration deploy --watch",
+    "pull": "ebba integration pull"
+  },
+  "devDependencies": {
+    "@ebbaflow/cli": "^0.21.0",
+    "@ebbaflow/testkit": "^0.21.0",
+    "@types/node": "^26.6.5",
+    "eslint": "^9.34.0",
+    "typescript": "^5.9.0",
+    "vitest": "^3.2.0"
+  },
+  "dependencies": {
+    "twilio": "^5.13.1"
+  }
+}

@@ -1,0 +1,6 @@
+Ebba contrib
+Copyright 2026 Victor Boivie
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+Each integration directory carries the same license in its own LICENSE file,
+so an integration installed from its own directory keeps it.

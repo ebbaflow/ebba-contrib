@@ -1,0 +1,33 @@
+{
+  "name": "smhi",
+  "version": "1.0.0",
+  "description": "Fetches the weather forecast for one point from SMHI (Swedish Meteorological and Hydrological Institute) every hour. Publishes temperature, wind, cloud, precipitation, snow and condition as forecast series, and keeps the latest forecast for the getForecast action.",
+  "keywords": [
+    "snow",
+    "forecast",
+    "weather",
+    "sweden",
+    "meteorological"
+  ],
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "verify-types": "ebba integration verify-types",
+    "test": "npm run verify-types && npm run typecheck && npm run lint && vitest run",
+    "types": "ebba integration gen-types",
+    "check": "ebba integration check",
+    "deploy": "ebba integration deploy",
+    "watch": "ebba integration deploy --watch",
+    "pull": "ebba integration pull"
+  },
+  "devDependencies": {
+    "@ebbaflow/cli": "^0.21.0",
+    "@ebbaflow/testkit": "^0.21.0",
+    "eslint": "^9.34.0",
+    "typescript": "^5.9.0",
+    "vitest": "^3.2.0"
+  }
+}

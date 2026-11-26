@@ -1,0 +1,73 @@
+{
+  "id": "elpris",
+  "name": "Elpris",
+  "description": "Publishes the Nordic day-ahead electricity spot price for one Swedish bidding zone as a series, from elprisetjustnu.se: today's prices, and tomorrow's once they are published in the early afternoon.",
+  "keywords": [
+    "electricity",
+    "price",
+    "spot price",
+    "nord pool",
+    "energy",
+    "sweden"
+  ],
+  "config": {
+    "zone": {
+      "type": "enum",
+      "title": "Bidding zone",
+      "description": "The Swedish bidding zone to publish prices for: SE1 Luleå, SE2 Sundsvall, SE3 Stockholm, SE4 Malmö.",
+      "enum": ["SE1", "SE2", "SE3", "SE4"],
+      "required": true
+    }
+  },
+  "series": {
+    "price": {
+      "type": "number",
+      "unit": "SEK/kWh",
+      "name": "Spot price",
+      "description": "Day-ahead spot price for the configured bidding zone, excluding VAT and fees.",
+      "keywords": ["electricity", "price", "spot price", "energy", "kwh"]
+    }
+  },
+  "hooks": {
+    "activated": {
+      "description": "Fetches and publishes today's prices, and tomorrow's if they are out, as soon as the install is created, enabled or reconfigured.",
+      "timeout": "30s"
+    }
+  },
+  "schedules": {
+    "fetchPrices": {
+      "description": "Runs every three hours and publishes today's prices, and tomorrow's if they are out. A corrected price reaches the series on the next run, and tomorrow's prices arrive even if the afternoon polling missed them.",
+      "schedule": {
+        "cron": "0 */3 * * *",
+        "catchup": {
+          "policy": "coalesce",
+          "window": "3h"
+        }
+      },
+      "timeout": "30s"
+    },
+    "fetchTomorrow": {
+      "description": "Polls for tomorrow's prices every 30 minutes from 13:00 to 15:30. Does nothing once tomorrow's prices are published.",
+      "schedule": {
+        "cron": "0,30 13-15 * * *"
+      },
+      "timeout": "30s"
+    }
+  },
+  "findings": {
+    "fetchFailed": {
+      "title": "Price fetch failed",
+      "description": "elprisetjustnu.se could not be reached, answered with an error, had no prices for today, or returned prices this integration cannot read. The series keeps the prices from the last successful fetch, so flows read prices that may be out of date or end soon.",
+      "keywords": ["fetch", "api", "error", "unavailable"],
+      "severity": "error",
+      "ttl": "7h"
+    },
+    "tomorrowMissing": {
+      "title": "Tomorrow's prices are missing",
+      "description": "Tomorrow's day-ahead prices had not been published by 15:00 Swedish time. They normally appear shortly after 13:00. Until they do, flows that plan tomorrow's consumption have no prices to plan with.",
+      "keywords": ["tomorrow", "missing", "late", "day-ahead"],
+      "severity": "warn",
+      "ttl": "12h"
+    }
+  }
+}

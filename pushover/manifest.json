@@ -1,0 +1,215 @@
+{
+  "id": "pushover",
+  "name": "Pushover",
+  "description": "Sends push notifications through Pushover to a user or group key, and offers a push channel that asks and notifies people on their own Pushover keys.",
+  "keywords": ["push", "notification", "alert", "mobile", "phone", "notify"],
+  "config": {
+    "appKey": {
+      "type": "string",
+      "title": "Application API token",
+      "description": "The API token of your Pushover application. Create an application at pushover.net/apps to get one.",
+      "docsUrl": "https://pushover.net/apps",
+      "required": true,
+      "credential": true
+    },
+    "userKey": {
+      "type": "string",
+      "title": "User key",
+      "description": "The Pushover user key that the sendNotification and sendEmergencyNotification actions send to, or a group key to reach everyone in a group. Your user key is on your Pushover dashboard. The push channel sends to each contact's own user key instead.",
+      "docsUrl": "https://pushover.net",
+      "required": true,
+      "credential": true
+    },
+    "language": {
+      "type": "enum",
+      "title": "Language",
+      "description": "The language of the one text this integration adds to a push: the title of a question's answer link, Answer (en) or Svara (sv). Ebba writes the message itself in the site language, so set this to match it.",
+      "enum": ["en", "sv"],
+      "default": "en"
+    }
+  },
+  "actions": {
+    "sendNotification": {
+      "description": "Sends one push notification to every device registered to the install's user or group key, or to one named device. Returns Pushover's request ID.",
+      "keywords": [
+        "push",
+        "notify",
+        "send notification",
+        "alert",
+        "mobile alert",
+        "phone notification",
+        "send message",
+        "tell me"
+      ],
+      "params": {
+        "additionalProperties": false,
+        "properties": {
+          "message": {
+            "description": "The body text of the notification, 1 to 1024 characters.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          "device": {
+            "description": "The name of one device to send to, up to 25 characters. Without it, every device registered to the key receives the notification.",
+            "type": "string",
+            "maxLength": 25
+          },
+          "html": {
+            "description": "Set to true to render a small subset of HTML in the message: <b>, <i>, <u>, <font color> and <a href>. Setting both html and monospace throws.",
+            "type": "boolean"
+          },
+          "monospace": {
+            "description": "Set to true to show the message in a monospace font. Setting both html and monospace throws.",
+            "type": "boolean"
+          },
+          "priority": {
+            "default": 0,
+            "description": "Delivery priority: -2 (silent), -1 (quiet), 0 (normal, the default) or 1 (high, through quiet hours). Emergency priority 2 has its own action, sendEmergencyNotification.",
+            "type": "number",
+            "minimum": -2,
+            "maximum": 1
+          },
+          "sound": {
+            "description": "The name of a Pushover sound, built-in or custom, to play instead of the recipient's default, for example siren. An unknown name makes Pushover refuse the message.",
+            "type": "string"
+          },
+          "title": {
+            "description": "The notification title, up to 250 characters. Without it, Pushover shows the application's name.",
+            "type": "string",
+            "maxLength": 250
+          },
+          "url": {
+            "description": "A URL shown under the message, up to 512 characters.",
+            "type": "string",
+            "maxLength": 512
+          },
+          "urlTitle": {
+            "description": "The link text for url, up to 100 characters. Ignored when url is not set.",
+            "type": "string",
+            "maxLength": 100
+          }
+        },
+        "required": ["message"],
+        "type": "object"
+      },
+      "response": {
+        "properties": {
+          "request": {
+            "description": "Pushover's request ID for this notification.",
+            "type": "string"
+          }
+        },
+        "required": ["request"],
+        "type": "object"
+      }
+    },
+    "sendEmergencyNotification": {
+      "description": "Sends an emergency-priority push notification, which Pushover resends every retry seconds until someone acknowledges it or expire seconds have passed. Returns Pushover's request ID and the notification's receipt.",
+      "keywords": [
+        "push",
+        "notify",
+        "send notification",
+        "alert",
+        "emergency",
+        "mobile alert",
+        "critical"
+      ],
+      "params": {
+        "additionalProperties": false,
+        "properties": {
+          "message": {
+            "description": "The body text of the notification, 1 to 1024 characters.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          "retry": {
+            "description": "Seconds between resends until someone acknowledges the notification, at least 30.",
+            "type": "number",
+            "minimum": 30
+          },
+          "expire": {
+            "description": "Seconds to keep resending the notification, from 30 to 10800 (3 hours), and at least retry. Pushover also stops after 50 resends.",
+            "type": "number",
+            "minimum": 30,
+            "maximum": 10800
+          },
+          "device": {
+            "description": "The name of one device to send to, up to 25 characters. Without it, every device registered to the key receives the notification.",
+            "type": "string",
+            "maxLength": 25
+          },
+          "html": {
+            "description": "Set to true to render a small subset of HTML in the message: <b>, <i>, <u>, <font color> and <a href>. Setting both html and monospace throws.",
+            "type": "boolean"
+          },
+          "monospace": {
+            "description": "Set to true to show the message in a monospace font. Setting both html and monospace throws.",
+            "type": "boolean"
+          },
+          "sound": {
+            "description": "The name of a Pushover sound, built-in or custom, to play instead of the recipient's default, for example siren. An unknown name makes Pushover refuse the message.",
+            "type": "string"
+          },
+          "title": {
+            "description": "The notification title, up to 250 characters. Without it, Pushover shows the application's name.",
+            "type": "string",
+            "maxLength": 250
+          },
+          "url": {
+            "description": "A URL shown under the message, up to 512 characters.",
+            "type": "string",
+            "maxLength": 512
+          },
+          "urlTitle": {
+            "description": "The link text for url, up to 100 characters. Ignored when url is not set.",
+            "type": "string",
+            "maxLength": 100
+          }
+        },
+        "required": ["message", "retry", "expire"],
+        "type": "object"
+      },
+      "response": {
+        "properties": {
+          "receipt": {
+            "description": "The receipt that identifies this emergency notification to Pushover's receipts API. Pushover returns one for every accepted emergency notification.",
+            "type": "string"
+          },
+          "request": {
+            "description": "Pushover's request ID for this notification.",
+            "type": "string"
+          }
+        },
+        "required": ["request"],
+        "type": "object"
+      }
+    }
+  },
+  "webhooks": {
+    "receiptCallback": {
+      "name": "Receipt callback",
+      "description": "Receives Pushover's report that someone acknowledged an emergency-priority push sent through the push channel. Each such push gives Pushover this webhook's URL, so there is nothing to copy.",
+      "timeout": "10s",
+      "methods": ["POST"]
+    }
+  },
+  "channels": {
+    "push": {
+      "name": "Push notification",
+      "description": "Pushes the message to the person's Pushover devices. A question with one answer arrives as an emergency notification that repeats until the person acknowledges it; one with several carries a link to the page where they answer.",
+      "kind": "push",
+      "address": "text",
+      "answers": ["acknowledge", "link"]
+    }
+  },
+  "findings": {
+    "badCredentials": {
+      "title": "Pushover credentials rejected",
+      "description": "Pushover rejected the application API token or the user key. Every send that uses the rejected key fails until you re-issue it at pushover.net and update the install.",
+      "keywords": ["auth", "token", "credentials"],
+      "severity": "error"
+    }
+  }
+}
