@@ -26,13 +26,13 @@
     "pull": "ebba integration pull"
   },
   "dependencies": {
-    "twilio": "^5"
+    "twilio": "^6"
   },
   "devDependencies": {
     "@ebbaflow/cli": "^0.21.0",
     "@ebbaflow/testkit": "^0.21.0",
-    "eslint": "^9.34.0",
-    "typescript": "^5.9.0",
-    "vitest": "^3.2.0"
+    "eslint": "^10.14.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.0"
   }
 }
