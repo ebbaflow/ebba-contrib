@@ -1,6 +1,6 @@
 {
   "name": "twilio-voice",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Places phone calls that read a text aloud with text-to-speech, optionally asking the person to press a key to acknowledge it. Emits an event as each call is answered, acknowledged, completed or goes unanswered.",
   "keywords": [
     "voice call",
